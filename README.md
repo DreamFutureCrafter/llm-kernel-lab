@@ -36,3 +36,16 @@ Each major operator may contain:
 ```bash
 conda activate kernel-lab
 python -m pip install -e . --no-deps
+```
+
+## Build CUDA extension
+
+The extension must be built inside the kernel-lab environment.
+
+```bash
+conda activate kernel-lab
+
+TORCH_CUDA_ARCH_LIST=8.9 \
+python -m pip install -e . \
+  --no-deps \
+  --no-build-isolation
