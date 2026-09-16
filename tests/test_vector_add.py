@@ -1,6 +1,7 @@
 import torch
 import pytest
 from llm_kernel_lab import vector_add
+from llm_kernel_lab.validation import assert_tensors_close
 
 @pytest.mark.parametrize(
     "shape",
@@ -71,7 +72,7 @@ def test_vector_add_uses_current_stream():          #测试cuda stream
         expected = input_a + input_b
     stream.synchronize()
 
-    torch.testing.assert_close(actual, expected, rtol = 1e-5, atol=1e-6)
+    assert_tensors_close(actual, expected)
 
 def test_vector_add_rejects_cpu_tensor() -> None:       #测试当接收cpu张量，是否能给出异常信息
     input_a = torch.randn(16,dtype=torch.float32)
