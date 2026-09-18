@@ -12,3 +12,14 @@ def vector_add(input_a: torch.Tensor, input_b: torch.Tensor)->torch.Tensor:
         raise RuntimeError("llm_kernel_lab CUDA extension is not built. Run the editable installation command first.")from error
     
     return _C.vector_add(input_a, input_b)
+
+def rowwise_softmax(input_tensor: torch.Tensor)->torch.Tensor:
+    """
+    Compute numerically stable Softmax over the final dimension.
+    The current CUDA baseline supports contiguous CUDA tensorswith the torch.float32 dtype.
+    """
+    try:
+        from . import _C
+    except ImportError as error:
+        raise RuntimeError("llm_kernel_lab CUDA extension is not built. Run the editable installation command first.") from error
+    return _C.rowwise_softmax(input_tensor)

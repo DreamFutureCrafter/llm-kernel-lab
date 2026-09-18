@@ -1,0 +1,48 @@
+# Code Map
+
+This document records the major project entry points.
+It intentionally excludes small local helper functions.
+
+## Runtime call chain
+
+```text
+Python API
+    ↓
+C++ validation wrapper
+    ↓
+CUDA launcher
+    ↓
+CUDA kernel
+
+
+Public Python API
+Function	                    File	                            Purpose
+vector_add	              llm_kernel_lab/ops.py	             FP32 CUDA vector addition
+rowwise_softmax	          llm_kernel_lab/ops.py	        Stable Softmax over the final dimension
+
+
+Validation infrastructure
+Function	                     File	                            Purpose
+tensor_error_metrics	llm_kernel_lab/validation.py	Calculate numerical error metrics
+assert_tensors_close	llm_kernel_lab/validation.py	Compare custom and reference outputs
+
+
+Benchmark infrastructure
+Function	                            File	                            Purpose
+benchmark_cuda_callable         benchmarks/benchmark_utils.py	    Repeated CUDA Event timing
+collect_environment_metadata	benchmarks/benchmark_utils.py   	Record benchmark environment
+save_json	                    benchmarks/benchmark_utils.py	    Save benchmark results
+
+
+Vector Add
+Function	                            File	                            Purpose
+vector_add	                        csrc/vector_add.cpp	                Validate inputs
+vector_add_cuda	                    csrc/vector_add_kernel.cu	        Launch the CUDA kernel
+vector_add_kernel	                csrc/vector_add_kernel.cu	        Execute Vector Add on GPU
+
+
+Row-wise Softmax
+Function	                            File	                                Purpose
+rowwise_softmax	                    csrc/softmax.cpp	                Validate Softmax inputs
+rowwise_softmax_cuda	            csrc/softmax_kernel.cu	            Configure and launch the kernel
+rowwise_softmax_naive_kernel	    csrc/softmax_kernel.cu	            One-thread-per-row CUDA baseline

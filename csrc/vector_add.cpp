@@ -20,7 +20,3 @@ at::Tensor vector_add(const at::Tensor& input_a, const at::Tensor& input_b){
 
     return vector_add_cuda(input_a,input_b);
 }
-
-PYBIND11_MODULE(TORCH_EXTENSION_NAME, module){
-    module.def("vector_add", &vector_add, "Vector addition implemented with CUDA");
-}

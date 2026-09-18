@@ -1,0 +1,12 @@
+#pragma once
+
+#include <ATen/ATen.h>
+
+at::Tensor vector_add(
+    const at::Tensor& input_a,
+    const at::Tensor& input_b
+);
+
+at::Tensor rowwise_softmax(
+    const at::Tensor& input_tensor
+);

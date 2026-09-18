@@ -10,8 +10,11 @@ setup(
         CUDAExtension(
             name="llm_kernel_lab._C",
             sources=[
+                "csrc/bindings.cpp",
                 "csrc/vector_add.cpp",
                 "csrc/vector_add_kernel.cu",
+                "csrc/softmax_kernel.cu",
+                "csrc/softmax.cpp",
             ],
             extra_compile_args = {
                 "cxx":["-O3", "-std=c++17",],
