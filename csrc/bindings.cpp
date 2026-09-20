@@ -18,6 +18,6 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
     module.def(
         "rowwise_softmax_block",
         &rowwise_softmax_block,
-        "Stable FP32 CUDA block-per-row Roftmax"
+        "Stable FP32 CUDA block-per-row Softmax"
     );
 }
