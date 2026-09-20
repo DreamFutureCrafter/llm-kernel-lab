@@ -10,3 +10,7 @@ at::Tensor vector_add(
 at::Tensor rowwise_softmax(
     const at::Tensor& input_tensor
 );
+
+at::Tensor rowwise_softmax_block(
+    const at::Tensor& input_tensor
+);

@@ -23,3 +23,18 @@ def rowwise_softmax(input_tensor: torch.Tensor)->torch.Tensor:
     except ImportError as error:
         raise RuntimeError("llm_kernel_lab CUDA extension is not built. Run the editable installation command first.") from error
     return _C.rowwise_softmax(input_tensor)
+
+def rowwise_softmax_block(input_tensor: torch.Tensor)->torch.Tensor:
+    """
+    Compute numerically stable Softmax over the final dimension.
+    This function calls the Day 5 block-per-row CUDA implementation using Shared Memory Reduction.
+    """
+    try:
+        from . import _C
+    except ImportError as error:
+        raise RuntimeError(
+            "llm_kernel_lab CUDA extension is not built. "
+            "Run the editable installation command first."
+        ) from error
+
+    return _C.rowwise_softmax_block(input_tensor)

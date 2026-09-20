@@ -51,9 +51,9 @@ python -m pip install -e . \
   --no-build-isolation
 ```
 
-## Available operators
+### Available operators
 
-### Vector Add
+## Vector Add
 
 ```python
 import torch
@@ -67,6 +67,70 @@ output = vector_add(input_a, input_b)
 
 The current Vector Add implementation supports contiguous CUDA
 tensors with the `torch.float32` dtype.
+
+## Row-wise Softmax baseline
+```bash
+import torch
+
+from llm_kernel_lab import rowwise_softmax
+
+input_tensor = torch.randn(
+    32,
+    1024,
+    device="cuda",
+    dtype=torch.float32,
+)
+
+output = rowwise_softmax(
+    input_tensor
+)
+```
+The baseline assigns one CUDA thread to each row.
+
+## Block-per-row Softmax
+```bash
+import torch
+
+from llm_kernel_lab import rowwise_softmax_block
+
+input_tensor = torch.randn(
+    32,
+    1024,
+    device="cuda",
+    dtype=torch.float32,
+)
+
+output = rowwise_softmax_block(
+    input_tensor
+)
+```
+The block-per-row implementation:
+- assigns one CUDA block to each row
+- assigns adjacent columns to adjacent threads
+- uses Shared Memory for maximum reduction
+- uses Shared Memory for sum reduction
+- supports non-power-of-two column counts
+- uses maximum subtraction for numerical stability
+Both implementations currently require:
+- a CUDA tensor
+- the torch.float32 dtype
+- contiguous memory
+- at least one tensor dimension
+
+## Correctness tests
+```bash
+python -m pytest -q
+```
+The tests cover:
+- one-dimensional and multidimensional inputs
+- power-of-two and non-power-of-two column counts
+- empty tensors
+- numerical stability
+- probability properties
+- custom CUDA streams
+- invalid devices
+- invalid dtypes
+- noncontiguous tensors
 
 ## Benchmark
 
@@ -86,8 +150,24 @@ The benchmark performs:
 - environment metadata collection
 - raw JSON result export
 
+Row-wise Softmax
+```bash
+python -m benchmarks.bench_softmax
+```
+The Softmax benchmark compares:
+- torch.softmax
+- one-thread-per-row CUDA baseline
+- block-per-row CUDA implementation
+It reports:
+- median latency
+- P90 latency
+- coefficient of variation
+- rows per second
+- speedup over PyTorch
+- speedup over the CUDA baseline
+- correctness metrics
+- environment metadata
 Raw benchmark results are written to:
-
 ```text
 benchmarks/results/raw/
 ```
@@ -95,10 +175,13 @@ benchmarks/results/raw/
 Raw results are excluded from Git.
 
 ## Current status
-
-- PyTorch reference implementations
+- PyTorch Softmax and RMSNorm references
 - Python-callable CUDA extension
+- unified C++ binding entry point
 - CUDA FP32 Vector Add
-- Unified correctness validation
-- Reusable CUDA Event benchmark framework
-- Environment and raw-result metadata
+- numerically stable CUDA Softmax baseline
+- block-per-row CUDA Softmax
+- Shared Memory max and sum reductions
+- reusable correctness validation
+- reusable CUDA Event benchmark framework
+- environment and raw-result metadata

@@ -19,6 +19,9 @@ Public Python API
 Function	                    File	                            Purpose
 vector_add	              llm_kernel_lab/ops.py	             FP32 CUDA vector addition
 rowwise_softmax	          llm_kernel_lab/ops.py	        Stable Softmax over the final dimension
+rowwise_softmax_block     llm_kernel_lab/ops.py         Block Softmax (one block processes one row)
+stable_softmax_reference  llm_kernel_lab/reference.py           PyTorch Softmax reference
+rms_norm_reference        llm_kernel_lab/reference.py           PyTorch RMSNorm reference
 
 
 Validation infrastructure
@@ -46,3 +49,6 @@ Function	                            File	                                Purpos
 rowwise_softmax	                    csrc/softmax.cpp	                Validate Softmax inputs
 rowwise_softmax_cuda	            csrc/softmax_kernel.cu	            Configure and launch the kernel
 rowwise_softmax_naive_kernel	    csrc/softmax_kernel.cu	            One-thread-per-row CUDA baseline
+rowwisr_softmax                     csrc/softmax.cpp                    Validate Softmax inputs
+rowwise_softmax_block_cuda          csrc/softmax_kernel.cu              Configure and launch the kernel
+rowwise_softmax_block_kernel        csrc/softmax_kernel.cu              One-block-per-row CUDA optimization
