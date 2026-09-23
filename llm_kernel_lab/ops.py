@@ -38,3 +38,19 @@ def rowwise_softmax_block(input_tensor: torch.Tensor)->torch.Tensor:
         ) from error
 
     return _C.rowwise_softmax_block(input_tensor)
+
+def rowwise_softmax_warp(
+    input_tensor: torch.Tensor,
+) -> torch.Tensor:
+    """
+    Call the Day 6 warp-per-row CUDA Softmax implementation.
+    """
+    try:
+        from . import _C
+    except ImportError as error:
+        raise RuntimeError(
+            "llm_kernel_lab CUDA extension is not built. "
+            "Run the editable installation command first."
+        ) from error
+
+    return _C.rowwise_softmax_warp(input_tensor)
