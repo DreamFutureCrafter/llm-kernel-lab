@@ -54,3 +54,5 @@ rowwise_softmax_block_cuda          csrc/softmax_kernel.cu              Configur
 rowwise_softmax_block_kernel        csrc/softmax_kernel.cu              One-block-per-row CUDA optimization
 rowwise_softmax_warp_kernel         csrc/softmax_kernel.cu
 rowwise_softmax_warp_cuda           csrc/softmax_kernel.cu 
+rowwise_softmax_auto	            csrc/softmax_kernel.cu              final api
+rowwise_softmax_triton              llm_kernel_lab/triton_ops           

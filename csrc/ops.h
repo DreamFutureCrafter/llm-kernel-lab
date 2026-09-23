@@ -18,3 +18,7 @@ at::Tensor rowwise_softmax_block(
 at::Tensor rowwise_softmax_warp(
     const at::Tensor& input_tensor
 );
+
+at::Tensor rowwise_softmax_auto(
+    const at::Tensor& input_tensor
+);
