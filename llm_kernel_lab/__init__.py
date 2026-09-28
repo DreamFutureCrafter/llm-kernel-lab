@@ -3,11 +3,14 @@ from .reference import rms_norm_reference
 from .reference import stable_softmax_reference
 from .ops import rowwise_softmax, rowwise_softmax_block, rowwise_softmax_warp,rowwise_softmax_auto
 from .triton_ops import rowwise_softmax_triton 
+from .ops import rms_norm_block, rms_norm_warp
 
 __all__ = [
     "rms_norm_reference",
-    "stable_softmax_reference",
+    "rms_norm_block",
+    "rms_norm_warp",
     "vector_add",
+    "stable_softmax_reference",
     "rowwise_softmax",
     "rowwise_softmax_block",
     "rowwise_softmax_warp",

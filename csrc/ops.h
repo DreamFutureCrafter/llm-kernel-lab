@@ -22,3 +22,15 @@ at::Tensor rowwise_softmax_warp(
 at::Tensor rowwise_softmax_auto(
     const at::Tensor& input_tensor
 );
+
+at::Tensor rms_norm_block(
+    const at::Tensor& input_tensor,
+    const at::Tensor& weight,
+    double epsilon
+);
+
+at::Tensor rms_norm_warp(
+    const at::Tensor& input_tensor,
+    const at::Tensor& weight,
+    double epsilon
+);

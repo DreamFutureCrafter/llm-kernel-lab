@@ -56,3 +56,12 @@ rowwise_softmax_warp_kernel         csrc/softmax_kernel.cu
 rowwise_softmax_warp_cuda           csrc/softmax_kernel.cu 
 rowwise_softmax_auto	            csrc/softmax_kernel.cu              final api
 rowwise_softmax_triton              llm_kernel_lab/triton_ops           
+
+RMS-Norm
+Function	                            File	                                Purpose
+rms_norm_block_kernel               csrc/rmsnrom_kernel.cu
+rms_norm_block_cuda                 csrc/rmsnrom_kernel.cu
+rms_norm_warp_kernel                csrc/rmsnrom_kernel.cu
+rms_norm_warp_cuda                  csrc/rmsnrom_kernel.cu
+rms_norm_warp                       csrc/rmsnrom.cpp
+rms_norm_block                      csrc/rmsnrom.cpp

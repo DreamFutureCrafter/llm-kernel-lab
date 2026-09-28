@@ -46,3 +46,13 @@ def rowwise_softmax_warp(input_tensor: torch.Tensor) -> torch.Tensor:
 def rowwise_softmax_auto(input_tensor: torch.Tensor)->torch.Tensor:
     extension = _load_cuda_extension()
     return extension.rowwise_softmax_auto(input_tensor)
+
+def rms_norm_block(input_tensor: torch.Tensor, weight: torch.Tensor, epsilon: float = 1e-6,) -> torch.Tensor:
+    """一个 Block 处理一行的 FP32 CUDA RMSNorm"""
+    extension = _load_cuda_extension()
+    return extension.rms_norm_block(input_tensor, weight, epsilon)
+
+def rms_norm_warp(input_tensor: torch.Tensor, weight: torch.Tensor, epsilon: float = 1e-6,) -> torch.Tensor:
+    """一个 Warp 处理一行的 FP32 CUDA RMSNorm"""
+    extension = _load_cuda_extension()
+    return extension.rms_norm_warp(input_tensor, weight, epsilon)

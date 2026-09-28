@@ -32,4 +32,16 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
         &rowwise_softmax_auto,
         "Automatically dispatched FP32 CUDA row-wise Softmax"
     );
+
+    module.def(
+        "rms_norm_block",
+        &rms_norm_block,
+        "FP32 CUDA block-per-row RMSNorm"
+    );
+
+    module.def(
+        "rms_norm_warp",
+        &rms_norm_warp,
+        "FP32 CUDA warp-per-row RMSNorm"
+    );
 }
