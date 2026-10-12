@@ -63,5 +63,6 @@ rms_norm_block_kernel               csrc/rmsnrom_kernel.cu
 rms_norm_block_cuda                 csrc/rmsnrom_kernel.cu
 rms_norm_warp_kernel                csrc/rmsnrom_kernel.cu
 rms_norm_warp_cuda                  csrc/rmsnrom_kernel.cu
+rms_norm_warp_vector_kernel         csrc/rmsnorm_kernel.cu
 rms_norm_warp                       csrc/rmsnrom.cpp
 rms_norm_block                      csrc/rmsnrom.cpp

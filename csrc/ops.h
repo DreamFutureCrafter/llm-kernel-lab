@@ -2,26 +2,11 @@
 
 #include <ATen/ATen.h>
 
-at::Tensor vector_add(
-    const at::Tensor& input_a,
-    const at::Tensor& input_b
-);
-
-at::Tensor rowwise_softmax(
-    const at::Tensor& input_tensor
-);
-
-at::Tensor rowwise_softmax_block(
-    const at::Tensor& input_tensor
-);
-
-at::Tensor rowwise_softmax_warp(
-    const at::Tensor& input_tensor
-);
-
-at::Tensor rowwise_softmax_auto(
-    const at::Tensor& input_tensor
-);
+at::Tensor vector_add(const at::Tensor& input_a,const at::Tensor& input_b);
+at::Tensor rowwise_softmax(const at::Tensor& input_tensor);
+at::Tensor rowwise_softmax_block(const at::Tensor& input_tensor);
+at::Tensor rowwise_softmax_warp(const at::Tensor& input_tensor);
+at::Tensor rowwise_softmax_auto(const at::Tensor& input_tensor);
 
 at::Tensor rms_norm_block(
     const at::Tensor& input_tensor,
@@ -32,5 +17,6 @@ at::Tensor rms_norm_block(
 at::Tensor rms_norm_warp(
     const at::Tensor& input_tensor,
     const at::Tensor& weight,
-    double epsilon
+    double epsilon,
+    bool vectorized
 );
