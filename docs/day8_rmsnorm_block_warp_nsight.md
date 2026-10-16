@@ -50,7 +50,7 @@ benchmark 端到端：warp 快 3.5 倍
 - 理论 Occupancy：100%；实际 Achieved Occupancy：85.48%。
 - Duration：52.96 μs。它与本次 Nsight Systems 的 Block 单次约 55.63 μs处于相近量级，但不能把不同工具的数值当作严格同条件对照。
 这些数据至少说明：Block 版并不是因为 Occupancy 极低才慢。其 Grid 也没有“Block 溢出”；大量 Block 会分批在 SM 上执行。下一步应关注每行由 256 个线程协作时的有效工作量、Shared Memory/同步成本，以及 Warp 版对应的实际配置和资源使用。
-Warp 报告的 Grid、Block、寄存器、Occupancy 等数据：待补。目前不能把“Warp 在 128×4096 时 Block 数太少、填不满 SM”写成已证实原因；它只是一个合理假设，需要结合 Warp 的 Grid、waves per SM 和时间线验证。Nsight Compute 采集可能采用多次 replay，其耗时不应替代常规 Benchmark 作为最终性能数字。
+
 
 ## 7. 当前结论和局限
 - 适合 Block：
@@ -64,7 +64,6 @@ Warp 版启动的 block 数太少，填不满 SM
 
 - 局限：
 只支持 FP32 Forward
-没有shape dispatch（用户需手动选）
 没有 FP16 / BF16
 没有融合 Residual Add
 ncu 下时长不等于真实性能

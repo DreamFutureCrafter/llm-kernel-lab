@@ -25,4 +25,14 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
         pybind11::arg("epsilon") = 1e-6,
         pybind11::arg("vectorized") = false
     );
+    module.def(
+        "fused_add_rms_norm",
+        &fused_add_rms_norm,
+        "Out-of-place fused residual add and RMSNorm",
+        pybind11::arg("input_tensor"),
+        pybind11::arg("residual"),
+        pybind11::arg("weight"),
+        pybind11::arg("epsilon") = 1e-6,
+        pybind11::arg("cache_values") = true
+    );
 }

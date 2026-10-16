@@ -20,3 +20,11 @@ at::Tensor rms_norm_warp(
     double epsilon,
     bool vectorized
 );
+
+std::tuple<at::Tensor, at::Tensor> fused_add_rms_norm(
+    const at::Tensor& input_tensor,
+    const at::Tensor& weight,
+    const at::Tensor& residual,
+    double epsilon,
+    bool cache_values
+);

@@ -17,6 +17,8 @@ setup(
                 "csrc/softmax.cpp",
                 "csrc/rmsnorm.cpp",
                 "csrc/rmsnorm_kernel.cu",
+                "csrc/fused_rmsnorm.cpp",
+                "csrc/fused_rmsnorm_kernel.cu",
             ],
             extra_compile_args = {
                 "cxx":["-O3", "-std=c++17",],
