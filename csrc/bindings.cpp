@@ -35,4 +35,14 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
         pybind11::arg("epsilon") = 1e-6,
         pybind11::arg("cache_values") = true
     );
+    
+    module.def(
+        "rope",
+        &rope,
+        "Out-of-place FP32 RoPE with adjacent element pairs",
+        pybind11::arg("input_tensor"),
+        pybind11::arg("cos_cache"),
+        pybind11::arg("sin_cache"),
+        pybind11::arg("start_pos") = 0
+    );
 }

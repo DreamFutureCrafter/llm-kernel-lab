@@ -28,3 +28,10 @@ std::tuple<at::Tensor, at::Tensor> fused_add_rms_norm(
     double epsilon,
     bool cache_values
 );
+
+at::Tensor rope(
+    const at::Tensor& input_tensor,
+    const at::Tensor& cos_cache,
+    const at::Tensor& sin_cache,
+    int64_t start_pos
+);

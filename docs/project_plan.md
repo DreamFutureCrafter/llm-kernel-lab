@@ -26,8 +26,8 @@
 | Day 8 | FP32 RMSNorm：Block、Warp 与 Nsight 入门 | 已完成 |
 | Day 9 | FP16/BF16、FP32 累积、向量化访存 | 已完成 |
 | Day 10 | Residual Add + RMSNorm，reread/cache 对照 | 已完成 |
-| Day 11 | Triton RMSNorm、融合对照与阶段总结 | 进行中 |
-| Day 12 | RoPE 在模型中的位置、公式、布局与基础实现 | 待开始 |
+| Day 11 | Triton RMSNorm、融合对照与阶段总结 | 已完成 |
+| Day 12 | RoPE 在模型中的位置、公式、布局与基础实现 |已完成|
 | Day 13 | RoPE 低精度、访存优化与 Q/K 形状 | 待开始 |
 | Day 14 | 连续 KV Cache Append 与边界测试 | 待开始 |
 | Day 15 | RoPE + KV Cache Append 融合 | 待开始 |
