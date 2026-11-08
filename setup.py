@@ -21,6 +21,8 @@ setup(
                 "csrc/fused_rmsnorm_kernel.cu",
                 "csrc/rope.cpp",
                 "csrc/rope_kernel.cu",
+                "csrc/rope_optimized.cpp",
+                "csrc/rope_optimized_kernel.cu",
             ],
             extra_compile_args = {
                 "cxx":["-O3", "-std=c++17",],

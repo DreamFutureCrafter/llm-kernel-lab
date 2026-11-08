@@ -2,11 +2,13 @@ from .ops import vector_add
 from .reference import rms_norm_reference
 from .reference import stable_softmax_reference
 from .ops import rowwise_softmax, rowwise_softmax_block, rowwise_softmax_warp,rowwise_softmax_auto
-from .triton_ops import rowwise_softmax_triton 
+from .triton_ops import rowwise_softmax_triton
 from .ops import rms_norm_block, rms_norm_warp
 from .fusion import fused_add_rms_norm,fused_add_rms_norm_reference,add_rms_norm_unfused
 from .triton_rmsnorm import rms_norm_triton, fused_add_rms_norm_triton
+
 from .rope import rope, build_rope_cache, rope_reference
+from .rope_optimized import rope_optimized
 
 __all__ = [
     "rms_norm_reference",
@@ -27,4 +29,5 @@ __all__ = [
     "build_rope_cache",
     "rope_reference",
     "rope",
+    "rope_optimized",
 ]

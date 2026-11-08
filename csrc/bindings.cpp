@@ -45,4 +45,14 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
         pybind11::arg("sin_cache"),
         pybind11::arg("start_pos") = 0
     );
+
+    module.def(
+        "rope_optimized", &rope_optimized,
+        "Mixed-precision RoPE with optional vectorized access",
+        pybind11::arg("input_tensor"),
+        pybind11::arg("cos_cache"),
+        pybind11::arg("sin_cache"),
+        pybind11::arg("start_pos") = 0,
+        pybind11::arg("vectorized") = false
+    );
 }

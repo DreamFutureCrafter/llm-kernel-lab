@@ -35,3 +35,11 @@ at::Tensor rope(
     const at::Tensor& sin_cache,
     int64_t start_pos
 );
+
+at::Tensor rope_optimized(
+    const at::Tensor& input_tensor,
+    const at::Tensor& cos_cache,
+    const at::Tensor& sin_cache,
+    int64_t start_pos,
+    bool vectorized
+);
