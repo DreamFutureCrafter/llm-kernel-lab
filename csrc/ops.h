@@ -43,3 +43,11 @@ at::Tensor rope_optimized(
     int64_t start_pos,
     bool vectorized
 );
+
+void kv_cache_append_(
+    const at::Tensor& key_tensor,
+    const at::Tensor& value_tensor,
+    const at::Tensor& key_cache,
+    const at::Tensor& value_cache,
+    int64_t start_pos
+);

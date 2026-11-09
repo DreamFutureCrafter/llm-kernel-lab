@@ -23,6 +23,8 @@ setup(
                 "csrc/rope_kernel.cu",
                 "csrc/rope_optimized.cpp",
                 "csrc/rope_optimized_kernel.cu",
+                "csrc/kv_cache.cpp",
+                "csrc/kv_cache_kernel.cu",
             ],
             extra_compile_args = {
                 "cxx":["-O3", "-std=c++17",],

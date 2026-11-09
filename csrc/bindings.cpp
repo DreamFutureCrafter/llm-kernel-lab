@@ -55,4 +55,12 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
         pybind11::arg("start_pos") = 0,
         pybind11::arg("vectorized") = false
     );
+
+    module.def(
+        "kv_cache_append_", &kv_cache_append_,
+        "Write new keys and values into contiguous caches in place",
+        pybind11::arg("key_tensor"), pybind11::arg("value_tensor"),
+        pybind11::arg("key_cache"), pybind11::arg("value_cache"),
+        pybind11::arg("start_pos")
+    );
 }

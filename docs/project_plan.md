@@ -29,7 +29,7 @@
 | Day 11 | Triton RMSNorm、融合对照与阶段总结 | 已完成 |
 | Day 12 | RoPE 在模型中的位置、公式、布局与基础实现 |已完成|
 | Day 13 | RoPE 低精度、访存优化与 Q/K 形状 | 已完成 |
-| Day 14 | 连续 KV Cache Append 与边界测试 | 待开始 |
+| Day 14 | 连续 KV Cache Append 与边界测试 | 完成 |
 | Day 15 | RoPE + KV Cache Append 融合 | 待开始 |
 | Day 16 | Decode Attention 参考与基础实现 | 待开始 |
 | Day 17 | K/V 分块读取与 Online Softmax | 待开始 |
