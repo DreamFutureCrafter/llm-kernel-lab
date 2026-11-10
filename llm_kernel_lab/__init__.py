@@ -10,7 +10,7 @@ from .triton_rmsnorm import rms_norm_triton, fused_add_rms_norm_triton
 from .rope import rope, build_rope_cache, rope_reference
 from .rope_optimized import rope_optimized
 
-from .kv_cache import kv_cache_append_, kv_cache_append_reference_
+from .kv_cache import kv_cache_append_, kv_cache_append_reference_, fused_rope_kv_cache_append_
 
 __all__ = [
     "rms_norm_reference",
@@ -34,4 +34,5 @@ __all__ = [
     "rope_optimized",
     "kv_cache_append_",
     "kv_cache_append_reference_",
+    "fused_rope_kv_cache_append_",
 ]

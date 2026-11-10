@@ -17,6 +17,12 @@ void kv_cache_append_cuda(
     int64_t start_pos
 );
 
+void fused_rope_kv_cache_append_cuda(
+    const at::Tensor& key_tensor, const at::Tensor& value_tensor,
+    const at::Tensor& key_cache, const at::Tensor& value_cache,
+    const at::Tensor& cos_cache, const at::Tensor& sin_cache,
+    int64_t start_pos
+);
 
 namespace {
 
@@ -37,14 +43,9 @@ bool overlaps(const at::Tensor& first, const at::Tensor& second) {
     return first_address - second_address < second.nbytes();
 }
 
-}  // namespace
-
-
-void kv_cache_append_(
-    const at::Tensor& key_tensor,
-    const at::Tensor& value_tensor,
-    const at::Tensor& key_cache,
-    const at::Tensor& value_cache,
+void check_kv_inputs(
+    const at::Tensor& key_tensor, const at::Tensor& value_tensor,
+    const at::Tensor& key_cache, const at::Tensor& value_cache,
     int64_t start_pos
 ) {
     const auto dtype = key_tensor.scalar_type();
@@ -63,30 +64,26 @@ void kv_cache_append_(
             "all tensors must use contiguous strided layout"
         );
         TORCH_CHECK(!tensor.is_neg(), "negative views are unsupported");
-        TORCH_CHECK(!tensor.requires_grad(), "kv_cache_append_ is forward-only");
+        TORCH_CHECK(!tensor.requires_grad(), "KV cache writes are forward-only");
     }
 
     TORCH_CHECK(key_tensor.sizes() == value_tensor.sizes(), "K/V shape mismatch");
     TORCH_CHECK(key_cache.sizes() == value_cache.sizes(), "cache shape mismatch");
-
-    const int64_t batch_size = key_tensor.size(0);
-    const int64_t sequence_length = key_tensor.size(1);
-    const int64_t num_kv_heads = key_tensor.size(2);
-    const int64_t head_dim = key_tensor.size(3);
-    const int64_t max_sequence_length = key_cache.size(1);
-
-    TORCH_CHECK(num_kv_heads > 0 && head_dim > 0, "H and D must be positive");
-    TORCH_CHECK(batch_size <= key_cache.size(0), "batch exceeds cache capacity");
     TORCH_CHECK(
-        key_cache.size(2) == num_kv_heads && key_cache.size(3) == head_dim,
+        key_tensor.size(2) > 0 && key_tensor.size(3) > 0,
+        "H and D must be positive"
+    );
+    TORCH_CHECK(key_tensor.size(0) <= key_cache.size(0), "batch exceeds cache capacity");
+    TORCH_CHECK(
+        key_cache.size(2) == key_tensor.size(2) &&
+        key_cache.size(3) == key_tensor.size(3),
         "cache H/D must match input H/D"
     );
+
+    const int64_t capacity = key_cache.size(1);
+    TORCH_CHECK(start_pos >= 0 && start_pos <= capacity, "start_pos outside cache");
     TORCH_CHECK(
-        start_pos >= 0 && start_pos <= max_sequence_length,
-        "start_pos outside cache capacity"
-    );
-    TORCH_CHECK(
-        sequence_length <= max_sequence_length - start_pos,
+        key_tensor.size(1) <= capacity - start_pos,
         "append exceeds cache capacity"
     );
 
@@ -107,13 +104,82 @@ void kv_cache_append_(
             "input and cache memory overlap"
         );
     }
+}
 
-    kv_cache_append_cuda(key_tensor, value_tensor, key_cache, value_cache, start_pos);
-
-    if (!key_cache.is_inference()) {    //告诉 PyTorch，key_cache 已经被原地修改了
-        torch::autograd::increment_version(key_cache);//把key_cache版本号+1
+void mark_caches_updated(
+    const at::Tensor& key_cache, const at::Tensor& value_cache
+) {
+    if (!key_cache.is_inference()) {
+        torch::autograd::increment_version(key_cache);
     }
     if (!value_cache.is_inference()) {
         torch::autograd::increment_version(value_cache);
     }
+}
+
+}  // namespace
+
+void kv_cache_append_(
+    const at::Tensor& key_tensor,
+    const at::Tensor& value_tensor,
+    const at::Tensor& key_cache,
+    const at::Tensor& value_cache,
+    int64_t start_pos
+) {
+    check_kv_inputs(key_tensor, value_tensor, key_cache, value_cache, start_pos);
+    if (key_tensor.numel() == 0) {
+        return;
+    }
+    kv_cache_append_cuda(key_tensor, value_tensor, key_cache, value_cache, start_pos);
+    mark_caches_updated(key_cache, value_cache);
+}
+
+void fused_rope_kv_cache_append_(
+    const at::Tensor& key_tensor, const at::Tensor& value_tensor,
+    const at::Tensor& key_cache, const at::Tensor& value_cache,
+    const at::Tensor& cos_cache, const at::Tensor& sin_cache,
+    int64_t start_pos
+) {
+    check_kv_inputs(key_tensor, value_tensor, key_cache, value_cache, start_pos);
+
+    const int64_t head_dim = key_tensor.size(3);
+    TORCH_CHECK(head_dim % 2 == 0, "RoPE requires an even head_dim");
+
+    for (const auto& table : {cos_cache, sin_cache}) {
+        TORCH_CHECK(table.device() == key_tensor.device(), "RoPE table device mismatch");
+        TORCH_CHECK(table.scalar_type() == at::kFloat, "RoPE tables must use float32");
+        TORCH_CHECK(table.dim() == 2, "RoPE tables must be two-dimensional");
+        TORCH_CHECK(
+            table.layout() == at::kStrided && table.is_contiguous() && !table.is_neg(),
+            "RoPE tables must use ordinary contiguous storage"
+        );
+        TORCH_CHECK(!table.requires_grad(), "RoPE tables must not require grad");
+    }
+
+    TORCH_CHECK(cos_cache.sizes() == sin_cache.sizes(), "RoPE table shape mismatch");
+    TORCH_CHECK(cos_cache.size(1) == head_dim / 2, "wrong RoPE table width");
+
+    const int64_t max_positions = cos_cache.size(0);
+    TORCH_CHECK(
+        start_pos <= max_positions &&
+        key_tensor.size(1) <= max_positions - start_pos,
+        "requested positions exceed RoPE table capacity"
+    );
+
+    if (key_tensor.numel() == 0) {
+        return;
+    }
+
+    for (const auto& table : {cos_cache, sin_cache}) {
+        TORCH_CHECK(
+            !overlaps(table, key_cache) && !overlaps(table, value_cache),
+            "RoPE table and output cache overlap"
+        );
+    }
+
+    fused_rope_kv_cache_append_cuda(
+        key_tensor, value_tensor, key_cache, value_cache,
+        cos_cache, sin_cache, start_pos
+    );
+    mark_caches_updated(key_cache, value_cache);
 }
