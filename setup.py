@@ -26,6 +26,8 @@ setup(
                 "csrc/kv_cache.cpp",
                 "csrc/kv_cache_kernel.cu",
                 "csrc/fused_rope_kv_cache_kernel.cu",
+                "csrc/decode_attention.cpp",
+                "csrc/decode_attention_kernel.cu",
             ],
             extra_compile_args = {
                 "cxx":["-O3", "-std=c++17",],

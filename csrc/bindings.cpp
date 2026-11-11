@@ -72,4 +72,11 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
         pybind11::arg("cos_cache"), pybind11::arg("sin_cache"),
         pybind11::arg("start_pos")
     );
+
+    module.def(
+        "decode_attention_baseline", &decode_attention_baseline,
+        "Single-token decode attention over a contiguous KV cache",
+        pybind11::arg("query_tensor"), pybind11::arg("key_cache"),
+        pybind11::arg("value_cache"), pybind11::arg("valid_length")
+    );
 }

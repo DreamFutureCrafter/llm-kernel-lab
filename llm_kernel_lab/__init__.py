@@ -11,6 +11,7 @@ from .rope import rope, build_rope_cache, rope_reference
 from .rope_optimized import rope_optimized
 
 from .kv_cache import kv_cache_append_, kv_cache_append_reference_, fused_rope_kv_cache_append_
+from .decode_attention import decode_attention_baseline, decode_attention_reference
 
 __all__ = [
     "rms_norm_reference",
@@ -35,4 +36,6 @@ __all__ = [
     "kv_cache_append_",
     "kv_cache_append_reference_",
     "fused_rope_kv_cache_append_",
+    "decode_attention_baseline", 
+    "decode_attention_reference",
 ]

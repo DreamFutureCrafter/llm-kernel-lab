@@ -58,3 +58,8 @@ void fused_rope_kv_cache_append_(
     const at::Tensor& cos_cache, const at::Tensor& sin_cache,
     int64_t start_pos
 );
+
+at::Tensor decode_attention_baseline(
+    const at::Tensor& query_tensor, const at::Tensor& key_cache,
+    const at::Tensor& value_cache, int64_t valid_length
+);
