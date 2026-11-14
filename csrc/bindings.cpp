@@ -79,4 +79,15 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
         pybind11::arg("query_tensor"), pybind11::arg("key_cache"),
         pybind11::arg("value_cache"), pybind11::arg("valid_length")
     );
+
+    module.def(
+        "decode_attention_online",
+        &decode_attention_online,
+        "Tiled online decode attention with optional split-KV",
+        pybind11::arg("query_tensor"),
+        pybind11::arg("key_cache"),
+        pybind11::arg("value_cache"),
+        pybind11::arg("valid_length"),
+        pybind11::arg("num_splits") = 1
+    );
 }

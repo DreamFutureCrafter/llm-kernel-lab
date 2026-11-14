@@ -63,3 +63,11 @@ at::Tensor decode_attention_baseline(
     const at::Tensor& query_tensor, const at::Tensor& key_cache,
     const at::Tensor& value_cache, int64_t valid_length
 );
+
+at::Tensor decode_attention_online(
+    const at::Tensor& query_tensor,
+    const at::Tensor& key_cache,
+    const at::Tensor& value_cache,
+    int64_t valid_length,
+    int64_t num_splits
+);
