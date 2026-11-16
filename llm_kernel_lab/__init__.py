@@ -13,6 +13,7 @@ from .rope_optimized import rope_optimized
 from .kv_cache import kv_cache_append_, kv_cache_append_reference_, fused_rope_kv_cache_append_
 from .decode_attention import decode_attention_baseline, decode_attention_reference
 from .decode_attention_online import decode_attention_online
+from .decode_attention_gqa import decode_attention_gqa,decode_attention_gqa_reference
 
 
 __all__ = [
@@ -41,4 +42,6 @@ __all__ = [
     "decode_attention_baseline", 
     "decode_attention_reference",
     "decode_attention_online",
+    "decode_attention_gqa",
+    "decode_attention_gqa_reference",
 ]

@@ -11,6 +11,9 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <algorithm>
+#include <vector>
+#include <type_traits>
 
 
 namespace {
@@ -23,6 +26,15 @@ constexpr int kTileTokens = 64;     //每次处理64个token的KV
 constexpr int kMaxHeadDim = 256;    //允许的最大head_dim，要把Q和output写入寄存器，需要规定上限
 constexpr int kValuesPerLane = kMaxHeadDim / kWarpSize; //256/32=8，每个线程负责8个元素（1个寄存器4 Byte）
 constexpr int kMaxSplits = 32;      //序列最多切成32段
+
+// 每次 launch 携带最多 32 个请求的长度。
+constexpr int64_t kRequestsPerLaunch = 32;
+
+struct RequestLengths {
+    int64_t num_kv_heads;
+    int64_t group_size;         //多少个 Q Head 共享同一个 KV Head
+    int64_t values[kRequestsPerLaunch];
+};
 
 __device__ __forceinline__ float warp_sum(float value) {        //warp归约求和
     for (int offset = kWarpSize / 2; offset > 0; offset >>= 1) {
@@ -43,7 +55,7 @@ __device__ __forceinline__ float warp_max(float value) {        //warp内求最�
 
 // 每个 block 处理一个 head 的一个序列分段。
 // 分段内部使用 Online Softmax，并将 QK、Softmax、PV 融合。
-template <typename scalar_t>
+template <typename scalar_t, typename LengthInfo>
 __global__ void decode_online_partial_kernel(
     const scalar_t* query_pointer,
     const scalar_t* key_pointer,
@@ -51,10 +63,12 @@ __global__ void decode_online_partial_kernel(
     scalar_t* output_pointer,
     float* partial_output_pointer,
     float* partial_stats_pointer,
-    int64_t num_heads,
+    //int64_t num_heads,
+    int64_t num_query_heads,
     int head_dim,
     int64_t capacity,       //KVcache预分配的最大容量
-    int64_t valid_length,   //当前实际有效的序列长度L，已经存放的有效token数量
+    //int64_t valid_length,
+    LengthInfo length_info, //当前请求的有效 Token 长度（表）
     int num_splits,         //当前序列切为几段，也就是每个head分给几个block
     float scale             //缩放系数
 ) {
@@ -65,16 +79,32 @@ __global__ void decode_online_partial_kernel(
 // block工作范围，定位负责哪个batch，哪个head
     const int64_t row_index = blockIdx.x / num_splits;  //行号(针对Q，Q只有1个token)，目前处理的是哪个batch中哪个head，对应的任务编号(0,batch*head-1)
     const int split_index = blockIdx.x % num_splits;    //分块编号（列），代表当前block处理的是这一行的第几个片段
-    const int64_t batch_index = row_index / num_heads;  //行号中解析出当前是第几个batch
-    const int64_t head_index = row_index % num_heads;   //head编号
+    
+    const int64_t batch_index = row_index / num_query_heads;  //行号中解析出当前是第几个batch
+    const int64_t query_head_index = row_index % num_query_heads;   //Q的head编号
+    //const int64_t head_index = row_index % num_heads;   //head编号
+
+    int64_t kv_head_index = query_head_index;
+    int64_t num_kv_heads = num_query_heads;
+    int64_t valid_length;
+    
+    //判断使用MHA，还是GQA，并决定如何获取KV Head和长度
+    if constexpr (std::is_same_v<LengthInfo, RequestLengths>) { 
+        num_kv_heads = length_info.num_kv_heads;
+        kv_head_index = query_head_index / length_info.group_size;
+        valid_length = length_info.values[batch_index];
+    } else {
+        valid_length = length_info;
+    }
+
     // 平衡划分：不能整除时，各段长度最多相差 1。
     const int64_t segment_begin = valid_length * split_index / num_splits; //处理片段的起始位置
     const int64_t segment_end = valid_length * (split_index + 1) / num_splits;
-
-// 内存地址
+    
+    // 内存地址
     const int64_t query_offset = row_index * head_dim;  //Q的形状是[B,1,H,D]，展平后一行占D个元素，所以 行号*D 作为偏移量
-    const int64_t cache_row_offset = (batch_index * capacity * num_heads + head_index) * head_dim;
-    const int64_t token_stride = num_heads * head_dim;
+    const int64_t cache_row_offset = (batch_index * capacity * num_kv_heads  + kv_head_index) * head_dim;
+    const int64_t token_stride = num_kv_heads * head_dim;
 
     // 先保存 scores，之后原地改写成当前 tile 的未归一化权重。
     __shared__ float tile_weights[kTileTokens];
@@ -172,7 +202,7 @@ __global__ void decode_online_partial_kernel(
             output_values[item] *= old_scale;
         }
 
-        running_sum = running_sum * old_scale + tile_sum * tile_scale;//更新加权输出
+        running_sum = running_sum * old_scale + tile_sum * tile_scale;//更新Online Softmax分母
         running_max = new_max;  //更新累计状态
 
         // 4. 8 个 warp 分担 token 方向的 PV 累加。
@@ -301,12 +331,12 @@ __global__ void decode_online_merge_kernel(
 
 }  // namespace
 
-
-at::Tensor decode_attention_online_cuda(
+template <typename LengthInfo>
+static at::Tensor launch_decode_online(
     const at::Tensor& query_tensor,
     const at::Tensor& key_cache,
     const at::Tensor& value_cache,
-    int64_t valid_length,
+    LengthInfo length_info,
     int64_t num_splits
 ) {
     c10::cuda::CUDAGuard device_guard(query_tensor.device());
@@ -317,9 +347,9 @@ at::Tensor decode_attention_online_cuda(
         return output_tensor;
     }
 
-    const int64_t num_heads = query_tensor.size(2);
+    const int64_t num_query_heads = query_tensor.size(2);
     const int head_dim = static_cast<int>(query_tensor.size(3));
-    const int64_t num_rows = query_tensor.size(0) * num_heads;
+    const int64_t num_rows = query_tensor.size(0) * num_query_heads;
     const int64_t capacity = key_cache.size(1);
 
     TORCH_CHECK(
@@ -339,6 +369,7 @@ at::Tensor decode_attention_online_cuda(
         partial_output = at::empty(
             {num_rows, num_splits, head_dim}, float_options
         );
+
         partial_stats = at::empty(
             {num_rows, num_splits, 2}, float_options
         );
@@ -358,7 +389,7 @@ at::Tensor decode_attention_online_cuda(
         query_tensor.scalar_type(),
         "decode_attention_online_cuda",
         [&] {
-            decode_online_partial_kernel<scalar_t>
+            decode_online_partial_kernel<scalar_t, LengthInfo>
                 <<<static_cast<int>(num_rows * num_splits), kThreads, 0, stream>>>(
                     query_tensor.data_ptr<scalar_t>(),
                     key_cache.data_ptr<scalar_t>(),
@@ -366,10 +397,10 @@ at::Tensor decode_attention_online_cuda(
                     output_tensor.data_ptr<scalar_t>(),
                     partial_output_pointer,
                     partial_stats_pointer,
-                    num_heads,
+                    num_query_heads,
                     head_dim,
                     capacity,
-                    valid_length,
+                    length_info,
                     split_count,
                     scale
                 );
@@ -392,4 +423,68 @@ at::Tensor decode_attention_online_cuda(
     );
 
     return output_tensor;
+}
+
+at::Tensor decode_attention_online_cuda(
+    const at::Tensor& query_tensor,
+    const at::Tensor& key_cache,
+    const at::Tensor& value_cache,
+    int64_t valid_length,
+    int64_t num_splits
+) {
+    
+    return launch_decode_online(
+        query_tensor,
+        key_cache,
+        value_cache,
+        valid_length,
+        num_splits
+    );
+}
+
+// Day 18 的公开 CUDA 入口：每个请求有自己的长度，多个 Q head 共享 KV。
+at::Tensor decode_attention_gqa_cuda(
+    const at::Tensor& query_tensor,
+    const at::Tensor& key_cache,
+    const at::Tensor& value_cache,
+    const at::Tensor& valid_lengths,
+    int64_t num_splits
+) {
+    c10::cuda::CUDAGuard device_guard(query_tensor.device());
+
+    const int64_t batch_size = query_tensor.size(0);
+
+    if (batch_size == 0) {
+        return at::empty_like(query_tensor);
+    }
+
+    const auto* lengths = valid_lengths.data_ptr<int64_t>();
+    std::vector<at::Tensor> outputs;
+
+    for (int64_t begin = 0; begin < batch_size; begin += kRequestsPerLaunch) {
+        const int64_t count =
+            std::min(kRequestsPerLaunch, batch_size - begin);
+
+        RequestLengths metadata{};
+        metadata.num_kv_heads = key_cache.size(2);
+        metadata.group_size = query_tensor.size(2) / metadata.num_kv_heads;
+
+        std::copy_n(lengths + begin, count, metadata.values);
+
+        auto output = launch_decode_online(
+            query_tensor.narrow(0, begin, count),
+            key_cache.narrow(0, begin, count),
+            value_cache.narrow(0, begin, count),
+            metadata,
+            num_splits
+        );
+
+        if (count == batch_size) {
+            return output;
+        }
+
+        outputs.push_back(output);
+    }
+
+    return at::cat(outputs, 0);
 }

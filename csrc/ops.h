@@ -71,3 +71,11 @@ at::Tensor decode_attention_online(
     int64_t valid_length,
     int64_t num_splits
 );
+
+at::Tensor decode_attention_gqa(
+    const at::Tensor& query_tensor,
+    const at::Tensor& key_cache,
+    const at::Tensor& value_cache,
+    const at::Tensor& valid_lengths,
+    int64_t num_splits
+);

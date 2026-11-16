@@ -90,4 +90,14 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
         pybind11::arg("valid_length"),
         pybind11::arg("num_splits") = 1
     );
+    
+    module.def(
+        "decode_attention_gqa", &decode_attention_gqa,
+        "Single-token grouped-query attention with per-request KV lengths",
+        pybind11::arg("query_tensor"),
+        pybind11::arg("key_cache"),
+        pybind11::arg("value_cache"),
+        pybind11::arg("valid_lengths"),
+        pybind11::arg("num_splits") = 1
+    );
 }
