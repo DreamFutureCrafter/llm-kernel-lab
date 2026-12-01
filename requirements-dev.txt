@@ -1,0 +1,4 @@
+setuptools==78.1.0
+wheel==0.48.0
+ninja==1.13.2
+pytest==9.1.1
